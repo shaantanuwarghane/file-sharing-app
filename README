@@ -1,0 +1,136 @@
+# Cloud File Sharing App
+
+A cloud-based file sharing application built using AWS services. Users can upload files to cloud storage and download them later through a simple web interface.
+
+## Live Demo
+
+Netlify deployment link:
+
+
+https://aws-file-sharing-project.netlify.app/
+
+
+## GitHub Repository
+
+GitHub repository link:
+
+```text
+https://shaantanuwarghane.github.io/file-sharing-app/
+```
+
+---
+
+## Features
+
+* Upload files directly to cloud storage
+* Download previously uploaded files
+* Fast upload using S3 pre-signed URLs
+* Modern and attractive user interface
+* Hosted frontend using Netlify
+* Serverless backend using AWS Lambda
+
+---
+
+## Technologies Used
+
+* HTML
+* CSS
+* JavaScript
+* AWS Lambda
+* Amazon S3
+* AWS IAM
+* Netlify
+
+---
+
+## Project Architecture
+
+Frontend (Netlify)
+↓
+AWS Lambda (Generate Upload URL)
+↓
+Amazon S3 Bucket (uploads folder)
+↓
+AWS Lambda (Download File)
+↓
+User downloads file
+
+---
+
+## AWS Services Used
+
+### 1. Amazon S3
+
+Used to store uploaded files.
+
+Bucket name:
+
+```text
+file-sharing-app-2026-shantanu
+```
+
+Folder used:
+
+```text
+uploads/
+```
+
+### 2. AWS Lambda
+
+Three Lambda functions are used:
+
+* `uploadFileFunction`
+* `downloadFileFunction`
+* `getUploadUrlFunction`
+
+### 3. IAM Role
+
+Role used:
+
+```text
+LambdaS3FileRole
+```
+
+Permissions attached:
+
+* AmazonS3FullAccess
+* AWSLambdaBasicExecutionRole
+
+---
+
+## How Upload Works
+
+1. User selects a file in the browser
+2. Frontend calls `getUploadUrlFunction`
+3. Lambda returns a pre-signed S3 upload URL
+4. Browser uploads the file directly to S3
+5. File is stored in the `uploads/` folder
+
+---
+
+## How Download Works
+
+1. User enters the file name
+2. Frontend calls `downloadFileFunction`
+3. Lambda reads the file from S3
+4. Lambda sends the file back to the browser
+5. Browser downloads the file automatically
+
+---
+
+## Future Improvements
+
+* Display all uploaded files
+* Delete files from cloud
+* Add login and signup
+* Add file sharing links
+* Add upload progress bar
+* Restrict file types and size
+
+---
+
+## Author
+
+Shantanu Warghane
+
+Cloud Computing Project - 2026
