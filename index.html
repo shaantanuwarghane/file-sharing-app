@@ -1,0 +1,260 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cloud File Sharing App</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 500px;
+      background: rgba(255,255,255,0.12);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 24px;
+      padding: 35px;
+      color: white;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+
+    .title {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .title h1 {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .title p {
+      opacity: 0.85;
+      font-size: 14px;
+    }
+
+    .section {
+      background: rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 22px;
+    }
+
+    .section h2 {
+      font-size: 18px;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="file"],
+    input[type="text"] {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      outline: none;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.18);
+      color: white;
+      font-size: 15px;
+      margin-bottom: 14px;
+    }
+
+    input::placeholder {
+      color: rgba(255,255,255,0.7);
+    }
+
+    button {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      color: white;
+    }
+
+    .upload-btn {
+      background: linear-gradient(90deg, #10b981, #059669);
+    }
+
+    .download-btn {
+      background: linear-gradient(90deg, #3b82f6, #2563eb);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+    }
+
+    .status {
+      margin-top: 15px;
+      padding: 14px;
+      border-radius: 12px;
+      text-align: center;
+      background: rgba(255,255,255,0.12);
+      min-height: 50px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .success {
+      background: rgba(16, 185, 129, 0.25);
+    }
+
+    .error {
+      background: rgba(239, 68, 68, 0.25);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="title">
+      <h1>☁ File Sharing App</h1>
+      <p>Upload and download files from your AWS cloud storage</p>
+    </div>
+
+    <div class="section">
+      <h2>⬆ Upload File</h2>
+      <input type="file" id="fileInput">
+      <button class="upload-btn" onclick="uploadFile()">Upload to Cloud</button>
+    </div>
+
+    <div class="section">
+      <h2>⬇ Download File</h2>
+      <input type="text" id="downloadFileName" placeholder="Enter file name e.g. notes.pdf">
+      <button class="download-btn" onclick="downloadFile()">Download from Cloud</button>
+    </div>
+
+    <div class="status" id="status">Ready to upload or download</div>
+  </div>
+
+  <script>
+    const getUploadUrl = "https://4j6xwppdygcdo4mebw2mteyupu0sfiqf.lambda-url.ap-south-1.on.aws/";
+    const downloadURL = "https://mjthvziiyie6bxdokmyudhdzby0arotv.lambda-url.ap-south-1.on.aws/";
+
+    const statusBox = document.getElementById("status");
+
+    function setStatus(message, type = "") {
+        statusBox.className = "status " + type;
+        statusBox.innerText = message;
+    }
+
+    async function uploadFile() {
+        const file = document.getElementById("fileInput").files[0];
+
+        if (!file) {
+            setStatus("Please select a file first", "error");
+            return;
+        }
+
+        try {
+            setStatus("Getting secure upload link...");
+
+            const urlResponse = await fetch(getUploadUrl, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    fileName: file.name
+                })
+            });
+
+            const urlData = await urlResponse.json();
+
+            if (!urlData.uploadUrl) {
+                setStatus("Could not generate upload URL", "error");
+                return;
+            }
+
+            setStatus("Uploading directly to cloud...");
+
+            const uploadResponse = await fetch(urlData.uploadUrl, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": file.type || "application/octet-stream"
+                },
+                body: file
+            });
+
+            if (uploadResponse.ok) {
+                setStatus(`Successfully uploaded: ${file.name}`, "success");
+            } else {
+                setStatus("Upload failed while sending to S3", "error");
+            }
+
+        } catch (error) {
+            console.error(error);
+            setStatus("Upload failed: " + error.message, "error");
+        }
+    }
+
+    async function downloadFile() {
+        const fileName = document.getElementById("downloadFileName").value.trim();
+
+        if (!fileName) {
+            setStatus("Please enter a file name", "error");
+            return;
+        }
+
+        try {
+            setStatus("Downloading file...");
+
+            const response = await fetch(
+                `${downloadURL}?fileName=${encodeURIComponent(fileName)}`
+            );
+
+            if (!response.ok) {
+                setStatus("Download failed", "error");
+                return;
+            }
+
+            const blob = await response.blob();
+
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setStatus(`Downloaded: ${fileName}`, "success");
+
+        } catch (error) {
+            console.error(error);
+            setStatus("Download failed: " + error.message, "error");
+        }
+    }
+</script>
+
+</
+```
